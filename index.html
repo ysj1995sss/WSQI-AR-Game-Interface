@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WSQI: World-Shattering Quest Interface</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.2.1"></script>
+    <style>
+        @keyframes chart-rotate {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #0c0c14; 
+            color: #e0f2f7; 
+            background-image: radial-gradient(circle at 50% 50%, #171d2b 0%, #0c0c14 100%);
+        }
+        h1, h2, h3, h4 { font-family: 'Orbitron', sans-serif; }
+        
+        .ar-panel {
+            background-color: rgba(18, 25, 41, 0.7);
+            border: 1px solid #0ea5e9;
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.4);
+            backdrop-filter: blur(5px);
+            transition: box-shadow 0.5s, border-color 0.5s;
+        }
+        
+        .xp-bar {
+            background-color: #34d399;
+            transition: width 0.5s ease-out;
+        }
+
+        .hp-bar {
+            background-color: #ef4444;
+            transition: width 0.5s ease-out;
+        }
+
+        /* DANGER STYLING */
+        @keyframes danger-pulse {
+            0% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); border-color: #f87171; }
+            100% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.9); border-color: #ef4444; }
+        }
+        .hp-low { border-color: #fbbf24 !important; box-shadow: 0 0 15px rgba(251, 191, 36, 0.6) !important; }
+        .hp-critical { animation: danger-pulse 1s infinite alternate; border-color: #ef4444 !important; }
+
+        .neon-glow-text {
+            color: #22d3ee;
+            text-shadow: 0 0 5px #0ea5e9;
+        }
+
+        .particle-burst {
+            position: fixed;
+            width: 100px;
+            height: 100px;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .particle {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background-color: gold;
+            border-radius: 50%;
+            opacity: 0;
+            animation: burst-fade 1.5s forwards;
+        }
+
+        @keyframes burst-fade {
+            0% { transform: translate(0, 0); opacity: 1; }
+            100% { transform: translate(var(--x), var(--y)); opacity: 0; }
+        }
+
+        .chart-container { position: relative; width: 100%; height: 300px; }
+        
+        /* Task Difficulty Indicators */
+        .diff-easy { color: #10b981; } 
+        .diff-medium { color: #facc15; }
+        .diff-hard { color: #ef4444; }
+        
+        /* Removed: Doughnut Chart Animation Wrapper CSS */
+        /* .chart-rotating {
+            animation: chart-rotate 30s linear infinite;
+        } */
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto space-y-8">
+
+        <!-- Header: WSQI Title --><header class="text-center py-6">
+            <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-fuchsia-500 neon-glow-text">
+                WSQI: Immersive Productivity Dashboard
+            </h1>
+            <p class="text-md text-gray-400 mt-2">
+                HR/IT/FINANCE Unified: Live Goal Tracking (Simulated Data)
+            </p>
+        </header>
+
+        <!-- Dynamic STATS HUD (XP & HP) --><div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            
+            <div id="statsPanel" class="ar-panel p-4 rounded-xl shadow-lg md:col-span-1">
+                <h3 class="text-xl font-bold text-cyan-400 mb-2">LVL 12 - Digital Sentinel</h3>
+                <div class="mb-2">
+                    <label class="text-sm font-semibold text-gray-400">XP Progress: <span id="xpValue">450</span>/500</label>
+                    <div class="w-full bg-gray-700 h-2 rounded-full overflow-hidden">
+                        <div id="xpBar" class="xp-bar h-full" style="width: 90%;"></div>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-gray-400">Compliance HP: <span id="hpValue">85</span>/100</label>
+                    <div class="w-full bg-gray-700 h-2 rounded-full overflow-hidden">
+                        <div id="hpBar" class="hp-bar h-full" style="width: 85%;"></div>
+                    </div>
+                </div>
+                <!-- New: Currency Display -->
+                <div class="flex justify-between mt-3 text-sm text-yellow-300">
+                    <span><span class="text-lg">💰</span> Gold: <span id="goldValue">12,450</span></span>
+                    <span><span class="text-lg">💎</span> Gems: <span id="gemValue">75</span></span>
+                </div>
+            </div>
+
+            <div class="ar-panel p-4 rounded-xl shadow-lg md:col-span-2">
+                <h3 class="text-xl font-bold text-fuchsia-400 mb-2">Main Quest: Q4 Sales Pipeline Integration</h3>
+                <p class="text-sm text-gray-300">
+                    Objective: Automate new lead provisioning workflow and complete 3 compliance audits.
+                </p>
+                <div class="flex items-center mt-3 space-x-4">
+                    <div class="text-2xl text-cyan-400">🎯</div>
+                    <div class="text-2xl text-fuchsia-400">🔒</div>
+                    <div class="text-2xl text-emerald-400">📈</div>
+                    <div class="text-lg font-bold text-white ml-4">Current Streak: <span id="streakDays" class="text-yellow-400">7</span> Days</div>
+                    <!-- New: Streak Meter Placeholder -->
+                    <div class="w-24 bg-gray-700 h-2 rounded-full overflow-hidden">
+                        <div class="bg-yellow-500 h-full" style="width: 70%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid (Tasks & Charts) --><div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Column 1: Task List (Quests) --><div class="lg:col-span-2 space-y-6">
+                
+                <div class="ar-panel p-6 rounded-xl shadow-lg">
+                    <h3 class="text-2xl font-bold text-emerald-400 mb-4 border-b border-gray-700 pb-2">Action Modules (Dailies & Habits)</h3>
+                    
+                    <div id="questList" class="space-y-3">
+                        <!-- Tasks dynamically injected here -->
+                    </div>
+                </div>
+                
+                <!-- NEW SECTION: Unified Data Source -->
+                <div class="ar-panel p-6 rounded-xl shadow-lg">
+                    <h3 class="text-2xl font-bold text-fuchsia-400 mb-4 border-b border-gray-700 pb-2">Unified Data Source Status</h3>
+                    <p class="text-sm text-gray-300 mb-4">
+                        WSQI is powered by Rippling's unified data core, ensuring real-time consistency across all systems.
+                    </p>
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div class="p-3 bg-gray-800 rounded-lg border border-cyan-500">
+                            <div class="text-3xl text-cyan-300">👥</div>
+                            <p class="font-bold text-sm">HR Data Flow</p>
+                            <p class="text-xs text-green-400">LIVE</p>
+                        </div>
+                        <div class="p-3 bg-gray-800 rounded-lg border border-emerald-500">
+                            <div class="text-3xl text-emerald-300">💻</div>
+                            <p class="font-bold text-sm">IT Provisioning</p>
+                            <p class="text-xs text-green-400">LIVE</p>
+                        </div>
+                        <div class="p-3 bg-gray-800 rounded-lg border border-rose-500">
+                            <div class="text-3xl text-rose-300">💵</div>
+                            <p class="font-bold text-sm">Finance Metrics</p>
+                            <p class="text-xs text-yellow-400">LAGGING (5s)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NEW SECTION: Skill Tree Placeholder -->
+                <div class="ar-panel p-6 rounded-xl shadow-lg">
+                    <h3 class="text-2xl font-bold text-cyan-400 mb-4 border-b border-gray-700 pb-2">Professional Skill Tree Allocation</h3>
+                    <p class="text-sm text-gray-300 mb-4">
+                        XP gained on tasks is automatically allocated to relevant professional stats, driving career progression (Intellect, Constitution, Perception, Charisma).
+                    </p>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                        <div class="p-3 bg-gray-800 rounded-lg border border-cyan-500">
+                            <div class="text-3xl">🧠</div>
+                            <p class="font-bold text-lg text-cyan-300">INT: 18</p>
+                        </div>
+                        <div class="p-3 bg-gray-800 rounded-lg border border-emerald-500">
+                            <div class="text-3xl">💪</div>
+                            <p class="font-bold text-lg text-emerald-300">CON: 15</p>
+                        </div>
+                        <div class="p-3 bg-gray-800 rounded-lg border border-fuchsia-500">
+                            <div class="text-3xl">👁️</div>
+                            <p class="font-bold text-lg text-fuchsia-300">PER: 16</p>
+                        </div>
+                        <div class="p-3 bg-gray-800 rounded-lg border border-rose-500">
+                            <div class="text-3xl">🗣️</div>
+                            <p class="font-bold text-lg text-rose-300">CHA: 14</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Column 2: Data Visualizations --><div class="lg:col-span-1 space-y-6">
+
+                <!-- Deep Work Flow Chart --><div class="ar-panel p-4 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-bold text-cyan-400 mb-2">Deep Work Flow Improvement</h3>
+                    <p class="text-xs text-gray-400 mb-2">Simulated % increase in sustained focus after WSQI deployment.</p>
+                    <div class="chart-container">
+                        <canvas id="flowChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Compliance HP Chart --><div class="ar-panel p-4 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-bold text-fuchsia-400 mb-2">Current Compliance Risk Status</h3>
+                    <p class="text-xs text-gray-400 mb-2">Low HP represents high compliance risk (overdue audits/tasks).</p>
+                    <div class="chart-container">
+                        <!-- Wrapper removed chart-rotating class -->
+                        <div id="complianceChartWrapper" class="w-full h-full">
+                            <canvas id="complianceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="burstContainer" class="particle-burst hidden"></div>
+
+    <script>
+        // --- Globals ---
+        let xp = 450;
+        let hp = 85;
+        const XP_MAX = 500;
+        const HP_MAX = 100;
+        
+        let gold = 12450; 
+        let gems = 75; 
+        let streak = 7;
+
+        let flowChart, complianceChart;
+
+        let questData = [
+            { id: 1, type: 'Daily', description: 'Review security logs for 30 minutes', xpGain: 20, done: false, required: true, risk: 5 }, // Easy
+            { id: 2, type: 'Habit', description: '+ Use keyboard shortcuts (Efficiency)', xpGain: 10, done: false, required: false, risk: 0 }, // Easy
+            { id: 3, type: 'To-Do', description: 'Finalize Q4 budget proposal (Finance)', xpGain: 150, done: false, required: true, risk: 15 }, // Hard (Over 50 XP)
+            { id: 4, type: 'Daily', description: 'Complete 5 sales follow-ups', xpGain: 30, done: false, required: true, risk: 4 }, // Medium
+            { id: 5, type: 'Habit', description: '- Avoid social media before noon (Focus)', xpGain: 5, done: false, required: false, risk: 0 }, // Easy
+        ];
+
+
+        // --- Utility Functions ---
+        function updateStats() {
+            const xpPercent = (xp / XP_MAX) * 100;
+            const hpPercent = (hp / HP_MAX) * 100;
+            const statsPanel = document.getElementById('statsPanel');
+
+            // Update DOM values
+            document.getElementById('xpBar').style.width = `${xpPercent}%`;
+            document.getElementById('hpBar').style.width = `${hpPercent}%`;
+            document.getElementById('xpValue').textContent = xp;
+            document.getElementById('hpValue').textContent = hp;
+            document.getElementById('goldValue').textContent = gold.toLocaleString();
+            document.getElementById('gemValue').textContent = gems;
+            document.getElementById('streakDays').textContent = streak;
+
+            // HP Critical Warning Logic
+            statsPanel.classList.remove('hp-low', 'hp-critical');
+            if (hpPercent < 25) {
+                statsPanel.classList.add('hp-critical');
+            } else if (hpPercent < 50) {
+                statsPanel.classList.add('hp-low');
+            }
+
+            // ONLY TRY TO UPDATE CHARTS IF THEY ARE INITIALIZED
+            if (complianceChart) {
+                complianceChart.data.datasets[0].data = [hp, HP_MAX - hp];
+                complianceChart.update();
+            }
+        }
+
+        function getDifficulty(xp) {
+            if (xp >= 51) return { icon: '♦️', class: 'diff-hard' };
+            if (xp >= 21) return { icon: '🟡', class: 'diff-medium' };
+            return { icon: '🟢', class: 'diff-easy' };
+        }
+
+        function createRewardBurst(xpAmount, targetElement) {
+            const rect = targetElement.getBoundingClientRect();
+            const container = document.getElementById('burstContainer');
+            
+            // Position the burst container over the clicked element
+            container.style.top = `${rect.top + rect.height / 2}px`;
+            container.style.left = `${rect.left + rect.width / 2}px`;
+            container.classList.remove('hidden');
+
+            const burstText = document.createElement('div');
+            burstText.className = 'absolute text-xl font-bold text-yellow-300 neon-glow-text';
+            burstText.textContent = `+${xpAmount} XP! ✨`;
+            burstText.style.top = '-20px'; // Offset slightly above the checkbox
+            burstText.style.left = '-30px'; 
+            burstText.style.transform = 'translate(-50%, -50%)';
+            container.appendChild(burstText);
+
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const angle = Math.random() * 2 * Math.PI;
+                const distance = Math.random() * 50 + 50;
+                particle.style.setProperty('--x', `${Math.cos(angle) * distance}px`);
+                particle.style.setProperty('--y', `${Math.sin(angle) * distance}px`);
+                container.appendChild(particle);
+            }
+
+            setTimeout(() => {
+                container.innerHTML = '';
+                container.classList.add('hidden');
+            }, 1500);
+        }
+        
+        function handleTaskCompletion(taskId, event) {
+            const task = questData.find(t => t.id === taskId);
+            if (!task || task.done) return;
+
+            task.done = true;
+            xp = Math.min(XP_MAX, xp + task.xpGain);
+            hp = Math.min(HP_MAX, hp + 5); 
+            gold += Math.floor(task.xpGain * 5); 
+            updateStats();
+            renderQuestList();
+            
+            // Pass the target element (the checkbox's parent div) for positioning
+            createRewardBurst(task.xpGain, event.target.closest('.ar-panel')); 
+
+            if (xp >= XP_MAX) {
+                xp = xp % XP_MAX;
+                alert('Level Up! New Skills Acquired.');
+            }
+        }
+
+        // --- Rendering ---
+        function getTaskIcon(type) {
+            switch (type) {
+                case 'Daily': return '📅';
+                case 'Habit': return '♻️';
+                case 'To-Do': return '📝';
+                default: return '❓';
+            }
+        }
+
+        function renderQuestList() {
+            const list = document.getElementById('questList');
+            list.innerHTML = '';
+
+            questData.forEach(task => {
+                const difficulty = getDifficulty(task.xpGain);
+                const isRequired = task.required ? `<span class="text-xs font-mono text-fuchsia-400 bg-fuchsia-900/50 px-2 py-0.5 rounded">Compliance Risk: ${task.risk}%</span>` : '';
+                const taskColor = task.type === 'Daily' ? 'border-cyan-500' : task.type === 'Habit' ? 'border-emerald-500' : 'border-rose-500';
+                
+                const taskElement = document.createElement('div');
+                taskElement.className = `task-item flex items-center ar-panel p-4 rounded-lg border-l-4 ${taskColor} transition duration-200 ${task.done ? 'opacity-50 line-through' : 'hover:bg-gray-700'}`;
+                
+                taskElement.innerHTML = `
+                    <input type="checkbox" id="task-${task.id}" class="h-5 w-5 text-emerald-500 bg-gray-900 border-gray-500 rounded focus:ring-emerald-500 cursor-pointer" ${task.done ? 'checked' : ''} ${task.done ? 'disabled' : ''}>
+                    <div class="ml-4 flex-grow">
+                        <label for="task-${task.id}" class="text-gray-200 font-semibold text-lg cursor-pointer">${task.description}</label>
+                        <div class="flex items-center space-x-3 mt-1">
+                            <span class="text-xs text-gray-400 font-mono flex items-center">
+                                ${getTaskIcon(task.type)} <span class="ml-1">${task.type.toUpperCase()}</span>
+                            </span>
+                            ${isRequired}
+                            <span class="text-xs font-bold ${difficulty.class} flex items-center">
+                                ${difficulty.icon} <span class="ml-1">+${task.xpGain} XP</span>
+                            </span>
+                        </div>
+                    </div>
+                `;
+
+                if (!task.done) {
+                    taskElement.querySelector('input').addEventListener('change', (event) => handleTaskCompletion(task.id, event));
+                }
+                list.appendChild(taskElement);
+            });
+        }
+        
+        // --- Chart Functions ---
+        const commonChartOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: '#e0f2f7' } },
+                tooltip: {
+                    backgroundColor: 'rgba(12, 12, 20, 0.9)',
+                    titleColor: '#0ea5e9',
+                    bodyColor: '#e0f2f7',
+                    borderColor: '#0ea5e9',
+                    borderWidth: 1
+                }
+            },
+            scales: {
+                y: { display: false, grid: { color: 'rgba(50, 50, 50, 0.5)' } },
+                x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+            }
+        };
+
+        function initializeFlowChart() {
+            const ctx = document.getElementById('flowChart').getContext('2d');
+            
+            // Create Gradient for dynamic look
+            const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+            gradient.addColorStop(0, 'rgba(14, 165, 233, 0.5)'); // Cyan at top
+            gradient.addColorStop(1, 'rgba(14, 165, 233, 0)'); // Transparent at bottom
+
+            flowChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [
+                        {
+                            label: 'Baseline (Pre-WSQI)',
+                            data: [45, 48, 46, 50, 52, 55],
+                            borderColor: '#94a3b8',
+                            backgroundColor: 'rgba(148, 163, 184, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Actual (Post-WSQI)',
+                            data: [50, 60, 65, 75, 80, 85],
+                            borderColor: '#0ea5e9',
+                            backgroundColor: gradient, // Use gradient for flow look
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    ...commonChartOptions,
+                    animation: { duration: 1500, easing: 'easeInOutQuart' },
+                    scales: {
+                        y: { 
+                            min: 40, 
+                            max: 100,
+                            ticks: { color: '#94a3b8' }, 
+                            grid: { color: 'rgba(50, 50, 50, 0.5)' } 
+                        },
+                        x: { ticks: { color: '#94a3b8' } }
+                    },
+                    plugins: {
+                        ...commonChartOptions.plugins,
+                        annotation: {
+                            annotations: {
+                                wsqiStart: {
+                                    type: 'line',
+                                    mode: 'vertical',
+                                    scaleID: 'x',
+                                    value: 'Apr',
+                                    borderColor: '#34d399',
+                                    borderWidth: 2,
+                                    borderDash: [6, 6],
+                                    label: {
+                                        content: 'WSQI Deployment',
+                                        enabled: true,
+                                        position: 'top',
+                                        color: '#34d399',
+                                        backgroundColor: 'rgba(50, 50, 50, 0.8)',
+                                        font: { size: 12, weight: 'bold' }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initializeComplianceChart() {
+            const ctx = document.getElementById('complianceChart').getContext('2d');
+            complianceChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['HP Remaining', 'Risk Exposure'],
+                    datasets: [{
+                        data: [hp, HP_MAX - hp],
+                        backgroundColor: ['#34d399', '#ef4444'],
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 1000, easing: 'easeInOutQuad' },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#e0f2f7' } },
+                        tooltip: {
+                            backgroundColor: 'rgba(12, 12, 20, 0.9)',
+                            titleColor: '#0ea5e9',
+                            bodyColor: '#e0f2f7',
+                            borderColor: '#0ea5e9',
+                            borderWidth: 1
+                        }
+                    }
+                }
+            });
+        }
+        
+        // --- Initialization ---
+        window.onload = function() {
+            renderQuestList();
+            initializeFlowChart();
+            initializeComplianceChart();
+            updateStats(); 
+
+            // Simulate damage/healing on HP over time (AR simulation)
+            setInterval(() => {
+                const totalRisk = questData.filter(t => t.required && !t.done).reduce((sum, t) => sum + t.risk, 0);
+                const baseDamage = totalRisk / 30; 
+                const damage = Math.random() > 0.6 ? baseDamage + Math.random() * 2 : 0;
+                const heal = Math.random() > 0.95 ? 5 : 0;
+                
+                hp = Math.min(HP_MAX, Math.max(0, hp - damage + heal));
+                
+                updateStats();
+            }, 3000);
+        };
+    </script>
+</body>
+</html>
